@@ -259,3 +259,78 @@ function tokodaring_share_links() {
 		echo '<a class="share-btn share-' . esc_attr( $cls ) . '" href="' . esc_url( 'https://' . $data[1] . $data[2] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $data[0] ) . '</a>';
 	}
 }
+
+/**
+ * 7. Muat Skrip Google AdSense (Hanya untuk Pengunjung) --> 2 Unit Iklan Adsense
+ */
+add_action( 'wp_head', function() {
+	if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+	?>
+	<link rel="preconnect" href="https://googlesyndication.com" crossorigin>
+	<!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6030498522100828"
+     crossorigin="anonymous"></script>
+	<?php
+}, 20 );
+
+// Adsense 1 ada pada sidebar (sidebar.php)
+// Adsense 2 setiap setelah 3 paragraf 
+function tkdr_can_show_ads() {
+	if ( is_admin() || ! is_singular( 'post' ) ) {
+		return false;
+	}
+	if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
+		return false;
+	}
+	return true;
+}
+
+add_filter( 'the_content', 'tkdr_insert_post_ads' );
+function tkdr_insert_post_ads( $content ) {
+	if ( ! tkdr_can_show_ads() || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+
+	$ad_code = '
+	<div class="tkdr-in-article-ad">
+		<ins class="adsbygoogle"
+			 style="display:block; text-align:center;"
+			 data-ad-layout="in-article"
+			 data-ad-format="fluid"
+			 data-ad-client="ca-pub-6030498522100828"
+			 data-ad-slot="2704098548"></ins>
+		<script>
+			(adsbygoogle = window.adsbygoogle || []).push({});
+		</script>
+	</div>';
+
+	return tkdr_insert_after_paragraph( $ad_code, 3, $content, 3 );
+}
+
+function tkdr_insert_after_paragraph( $insertion, $interval, $content, $max_ads = 3 ) {
+	$closing_p  = '</p>';
+	$paragraphs = explode( $closing_p, $content );
+	$total_p    = count( $paragraphs );
+	$ads_shown  = 0;
+
+	foreach ( $paragraphs as $index => $paragraph ) {
+		if ( trim( $paragraph ) ) {
+			$paragraphs[ $index ] .= $closing_p;
+		}
+
+		$paragraph_number = $index + 1;
+
+		if (
+			$paragraph_number % $interval === 0 &&
+			$paragraph_number < ( $total_p - 1 ) &&
+			$ads_shown < $max_ads
+		) {
+			$paragraphs[ $index ] .= $insertion;
+			$ads_shown++;
+		}
+	}
+
+	return implode( '', $paragraphs );
+}
