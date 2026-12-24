@@ -15,7 +15,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 function tokodaring_setup() {
 	add_theme_support( 'title-tag' );
 	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script' ) );
-
 	register_nav_menus(
 		array(
 			'menu-1' => 'Primary Menu (Header)',
@@ -33,12 +32,13 @@ add_action( 'after_setup_theme', 'tokodaring_content_width', 0 );
  * 2. Muat Style Utama & Hapus Seluruh CSS/JS Bawaan WP yang Tidak Perlu
  */
 function tokodaring_assets() {
-	wp_enqueue_style(
-		'tokodaring-style',
-		get_stylesheet_uri(),
-		array(),
-		filemtime( get_stylesheet_directory() . '/style.css' )
-	);
+	// Muat style.css langsung secara inline di <head> untuk menghilangkan render-blocking
+	$css_file = get_stylesheet_directory() . '/style.css';
+	if ( file_exists( $css_file ) ) {
+		wp_register_style( 'tokodaring-inline', false );
+		wp_enqueue_style( 'tokodaring-inline' );
+		wp_add_inline_style( 'tokodaring-inline', file_get_contents( $css_file ) );
+	}
 
 	// Hapus seluruh CSS Gutenberg & tema klasik di frontend
 	wp_dequeue_style( 'wp-block-library' );
@@ -46,8 +46,8 @@ function tokodaring_assets() {
 	wp_dequeue_style( 'wc-blocks-style' );
 	wp_dequeue_style( 'global-styles' );
 	wp_dequeue_style( 'classic-theme-styles' );
-	
-	// Balasan komentar bertingkat 
+
+	// Balasan komentar bertingkat
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
 	}
@@ -56,8 +56,9 @@ add_action( 'wp_enqueue_scripts', 'tokodaring_assets', 100 );
 
 // Blokir Google Fonts dari pihak ketiga
 add_filter( 'style_loader_src', function( $href ) {
-	return ( strpos( $href, 'https://googleapis.com' ) !== false ) ? false : $href;
+	return ( strpos( $href, 'https://fonts.googleapis.com' ) !== false ) ? false : $href;
 } );
+
 
 // Matikan ukuran gambar ekstra saat upload
 add_filter( 'intermediate_image_sizes_advanced', function( $sizes ) {
@@ -76,7 +77,6 @@ add_action( 'init', function() {
 	remove_action( 'wp_head', 'adjacent_posts_rel_link_wp_head', 10, 0 );
 	remove_action( 'wp_head', 'feed_links', 2 );
 	remove_action( 'wp_head', 'feed_links_extra', 3 );
-
 	add_filter( 'emoji_svg_url', '__return_false' );
 	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
 	remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
@@ -87,7 +87,6 @@ add_action( 'init', function() {
 	remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
 	remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
 	remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
-
 	remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
 	remove_action( 'wp_head', 'wp_oembed_add_host_js' );
 	remove_action( 'wp_head', 'rest_output_link_wp_head', 10 );
@@ -251,86 +250,11 @@ function tokodaring_share_links() {
 	$hosts = array(
 		'fb' => array( 'Facebook', 'facebook.com', '/sharer/sharer.php?u=' . $url ),
 		'tw' => array( 'Twitter', 'twitter.com', '/intent/tweet?text=' . $title . '&url=' . $url ),
-		'in' => array( 'LinkedIn', 'https://linkedin.com', '/sharing/share-offsite/?url=' . $url ),
+		'in' => array( 'LinkedIn', 'linkedin.com', '/sharing/share-offsite/?url=' . $url ),
 		'pi' => array( 'Pin-It', 'pinterest.com', '/pin/create/button/?url=' . $url . '&description=' . $title ),
-		'wa' => array( 'WhatsApp', 'https://whatsapp.com', '/send?text=' . $title . '%20-%20' . $url ),
+		'wa' => array( 'WhatsApp', 'whatsapp.com', '/send?text=' . $title . '%20-%20' . $url ),
 	);
 	foreach ( $hosts as $cls => $data ) {
 		echo '<a class="share-btn share-' . esc_attr( $cls ) . '" href="' . esc_url( 'https://' . $data[1] . $data[2] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $data[0] ) . '</a>';
 	}
-}
-
-/**
- * 7. Muat Skrip Google AdSense (Hanya untuk Pengunjung) --> 2 Unit Iklan Adsense
- */
-add_action( 'wp_head', function() {
-	if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
-		return;
-	}
-	?>
-	<link rel="preconnect" href="https://googlesyndication.com" crossorigin>
-	<!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6030498522100828"
-     crossorigin="anonymous"></script>
-	<?php
-}, 20 );
-
-// Adsense 1 ada pada sidebar (sidebar.php)
-// Adsense 2 setiap setelah 3 paragraf 
-function tkdr_can_show_ads() {
-	if ( is_admin() || ! is_singular( 'post' ) ) {
-		return false;
-	}
-	if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
-		return false;
-	}
-	return true;
-}
-
-add_filter( 'the_content', 'tkdr_insert_post_ads' );
-function tkdr_insert_post_ads( $content ) {
-	if ( ! tkdr_can_show_ads() || ! in_the_loop() || ! is_main_query() ) {
-		return $content;
-	}
-
-	$ad_code = '
-	<div class="tkdr-in-article-ad">
-		<ins class="adsbygoogle"
-			 style="display:block; text-align:center;"
-			 data-ad-layout="in-article"
-			 data-ad-format="fluid"
-			 data-ad-client="ca-pub-6030498522100828"
-			 data-ad-slot="2704098548"></ins>
-		<script>
-			(adsbygoogle = window.adsbygoogle || []).push({});
-		</script>
-	</div>';
-
-	return tkdr_insert_after_paragraph( $ad_code, 3, $content, 3 );
-}
-
-function tkdr_insert_after_paragraph( $insertion, $interval, $content, $max_ads = 3 ) {
-	$closing_p  = '</p>';
-	$paragraphs = explode( $closing_p, $content );
-	$total_p    = count( $paragraphs );
-	$ads_shown  = 0;
-
-	foreach ( $paragraphs as $index => $paragraph ) {
-		if ( trim( $paragraph ) ) {
-			$paragraphs[ $index ] .= $closing_p;
-		}
-
-		$paragraph_number = $index + 1;
-
-		if (
-			$paragraph_number % $interval === 0 &&
-			$paragraph_number < ( $total_p - 1 ) &&
-			$ads_shown < $max_ads
-		) {
-			$paragraphs[ $index ] .= $insertion;
-			$ads_shown++;
-		}
-	}
-
-	return implode( '', $paragraphs );
 }
