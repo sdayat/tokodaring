@@ -1,47 +1,47 @@
 # TokoDaring Minimalist
 
-An ultra-lightweight WordPress theme built on [_s (Underscores)](https://underscores.me), specifically engineered for text-focused blogs with maximum loading speed, zero CSS/JS bloat, and a clean visual palette inspired by **Google Clean Tech (`web.dev`)**.
+An ultra-lightweight, **Zero-JavaScript (0 KB JS)** WordPress theme built on [_s (Underscores)](https://underscores.me), engineered specifically for text-focused technical blogs and documentation portals. Designed around a **Google Clean Tech (`web.dev`)** visual system, it achieves a consistent **100/100/100/100 Google PageSpeed Insights** score across desktop and mobile by eliminating client-side scripting, external fonts, and third-party asset bloat.
 
-## Key Features & Performance Optimizations
+## Core Architecture & Performance Engineering
 
-- **Ultra-Lightweight Architecture:** Composed of just 11 core PHP files with no unused `inc/`, `template-parts/`, or third-party asset folders.
-- **Zero External Fonts & Frameworks:** Uses the native OS *System Font Stack* to prevent render-blocking and eliminate external font requests.
-- **Gutenberg & WordPress Bloat Removal:** Natively dequeues `wp-block-library`, `global-styles`, `classic-theme-styles`, Emoji scripts, oEmbed discovery links, and disables XML-RPC.
-- **Pure CSS & Vanilla Micro-JS:**
-  - Responsive horizontal scroll carousel navigation with 3-level dropdown support.
-  - Pure CSS sticky sidebar promo (`position: sticky`) with zero scroll event listeners.
-  - Static social share buttons with no third-party tracking scripts.
-  - Lightweight floating *Back to Top* button.
-- **Built-in Content Components:**
-  - Cache-busting AJAX `[post_acak]` shortcode with automatic first-paragraph extraction.
-  - Dual automated *Related Posts* sections on single posts (4 Latest Posts with 25-word excerpts + 8 Random Posts in a 4-column grid).
-  - Responsive 3-column footer (`60% : 20% : 20%`) with inline monochrome SVG social icons.
-- **WP-Admin & Security Hardening:** Non-admin dashboard access restriction, custom retro `wp-login.php` styling, throttled Heartbeat API intervals, and default dashboard widget cleanup.
+- **Zero-JavaScript Frontend (0 KB JS):** Entirely free of client-side JavaScript on visitor-facing pages—resulting in `0 ms` Total Blocking Time (TBT), zero main-thread script parsing, and instant interactivity.
+- **Inline Critical CSS Delivery (`<head>`):** Reads and injects the minified, alphabetically sorted `style.css` directly into `<head>` via `wp_add_inline_style()`, completely eliminating external stylesheet network requests and render-blocking CSS.
+- **Native System Font Stack:** Uses OS-native sans-serif and `ui-monospace` font stacks to prevent layout shifts (CLS = 0) and eliminate third-party font requests.
+- **Aggressive WordPress & Plugin Bloat Removal:**
+  - Natively dequeues `wp-block-library`, `wp-block-library-theme`, `wc-blocks-style`, `global-styles`, and `classic-theme-styles`.
+  - Strips frontend stylesheets injected by Rank Math SEO blocks (`TOC` and `FAQ`) via `style_loader_src` while preserving full `wp-admin` styling.
+  - Disables WordPress Emoji scripts/styles, oEmbed discovery links, REST API header links, RSD/WLW manifest tags, shortlinks, and XML-RPC.
+- **100% Pure CSS UI Components:**
+  - **Navigation System:** Pure CSS horizontal touch-scroll navigation bar (`overflow-x: auto`) with desktop sticky positioning (`position: sticky; top: 0`) and CSS `:hover` / `:focus-within` 3-level dropdown menus.
+  - **Sticky Promo Sidebar:** Pure CSS sticky positioning (`position: sticky; top: 95px`) paired with `overflow-x: clip` on root containers to preserve sticky scroll contexts without horizontal overflow.
+  - **WCAG AA Accessible Typography & Controls:** High-contrast social share buttons (`> 4.5:1`), accessible Table of Contents links, underlined inline metadata links, and `overflow-wrap: anywhere` handling for long unspaced strings (such as WooCommerce hook names).
+  - **Native Scroll-to-Top:** Pure HTML/CSS anchor navigation (`<a href="#page">`) with `scroll-behavior: smooth`.
+- **WP-Admin & Security Hardening:** Restricts non-admin dashboard access, enforces custom retro `wp-login.php` styling, throttles the Heartbeat API, removes unused dashboard widgets, and disables unnecessary image size generation (`medium_large`, `1536x1536`, `2048x2048`).
 
 ## Theme File Structure
 
 ```text
 tokodaring/
-├── 404.php          # Custom 404 error page with search bar
-├── archive.php      # Category & tag archive template
-├── comments.php     # Minimalist comments template
-├── footer.php       # 3-column footer + vanilla micro-JS for navigation & AJAX
-├── functions.php    # Theme setup, performance optimizations, & shortcodes
-├── header.php       # Header, carousel menu, search bar, & Rank Math breadcrumbs
-├── index.php        # Main blog post listing
-├── page.php         # Full-width single-column page template
-├── search.php       # Search results template
-├── sidebar.php      # Sticky promo sidebar
-├── single.php       # Single post template + share box + dual related posts
-└── style.css        # Minified main stylesheet
+├── 404.php          # Minimalist 404 error template with search form
+├── archive.php      # Category, tag, and taxonomy archive template with pastel hero banner
+├── comments.php     # Localized Indonesian comments template with nested reply indentation
+├── footer.php     # 3-column responsive footer (60% : 20% : 20%), inline SVGs, & pure CSS Back-to-Top
+├── functions.php    # Theme setup, inline CSS loader, bloat/script removal, & admin hardening
+├── header.php       # Document head, site branding, decoupled sticky pure-CSS nav, & breadcrumbs
+├── index.php        # Main blog index template
+├── page.php         # Single-column full-width page template
+├── search.php       # Search results template with match counter
+├── sidebar.php      # Pure CSS sticky promo sidebar (300x600 WebP)
+├── single.php       # Single post template + share box + prev/next nav + dual related post lists
+└── style.css        # Minified, top-to-bottom & alphabetically sorted stylesheet (inlined in <head>)
 ```
 
-## Requirements & Recommended Plugins
+## Server & Plugin Stack
 
-This theme is optimized to run alongside:
+Designed to run on LiteSpeed Web Server with minimal plugins:
 - **WordPress** 6.0+ & **PHP** 8.0+
-- **Rank Math SEO** (for breadcrumbs and SEO schema)
-- **LiteSpeed Cache** (for page caching and image optimization)
+- **LiteSpeed Cache** (Page Cache, Redis Object Cache via UNIX socket, and 1-year Browser Cache TTL)
+- **Rank Math SEO** (Breadcrumbs and structured schema)
 
 ## Author
 
